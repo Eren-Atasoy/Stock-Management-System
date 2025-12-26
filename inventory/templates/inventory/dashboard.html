@@ -1,0 +1,224 @@
+{% extends 'inventory/base.html' %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <div class="d-flex justify-content-between align-items-center mb-5">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Dashboard</h1>
+            <p class="text-muted mb-0">Overview of your inventory performance.</p>
+        </div>
+        <div>
+            <a href="{% url 'order_create' %}" class="btn btn-primary-custom shadow-sm"><i
+                    class="fas fa-plus me-2"></i>New Order</a>
+        </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-details">
+                    <h5>Total Products</h5>
+                    <h2>{{ product_count }}</h2>
+                </div>
+                <div class="stat-icon bg-light-primary">
+                    <i class="fas fa-cube"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-details">
+                    <h5>Total Orders</h5>
+                    <h2>{{ order_count }}</h2>
+                </div>
+                <div class="stat-icon bg-light-success">
+                    <i class="fas fa-shopping-bag"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-details">
+                    <h5>Low Stock Items</h5>
+                    <h2>{{ low_stock_count }}</h2>
+                </div>
+                <div class="stat-icon bg-light-warning">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-details">
+                    <h5>Total Revenue</h5>
+                    <h2>${{ total_revenue|floatformat:2 }}</h2>
+                </div>
+                <div class="stat-icon bg-light-danger">
+                    <i class="fas fa-dollar-sign"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row g-4 mb-5">
+        <!-- Orders Line Chart -->
+        <div class="col-lg-8">
+            <div class="custom-card p-4 h-100">
+                <h5 class="fw-bold mb-4">Orders (Last 7 Days)</h5>
+                <canvas id="ordersChart" height="120"></canvas>
+            </div>
+        </div>
+        <!-- Category Pie Chart -->
+        <div class="col-lg-4">
+            <div class="custom-card p-4 h-100">
+                <h5 class="fw-bold mb-4">Products by Category</h5>
+                <canvas id="categoryChart" height="180"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Products & Recent Orders Row -->
+    <div class="row g-4">
+        <!-- Top Selling Products Chart -->
+        <div class="col-lg-5">
+            <div class="custom-card p-4 h-100">
+                <h5 class="fw-bold mb-4">Top Selling Products</h5>
+                <canvas id="topProductsChart" height="180"></canvas>
+            </div>
+        </div>
+
+        <!-- Recent Orders -->
+        <div class="col-lg-7">
+            <div class="custom-card h-100">
+                <div class="card-header">
+                    <h5 class="card-title">Recent Orders</h5>
+                    <a href="{% url 'orders' %}" class="btn btn-sm btn-outline-secondary">View All</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Quantity</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in recent_orders %}
+                            <tr>
+                                <td class="fw-medium">{{ order.product.name }}</td>
+                                <td>{{ order.quantity }}</td>
+                                <td>
+                                    <span class="badge-custom 
+                                        {% if order.status == 'Completed' %}badge-success
+                                        {% elif order.status == 'Pending' %}badge-warning
+                                        {% else %}badge-danger{% endif %}">
+                                        {{ order.status }}
+                                    </span>
+                                </td>
+                                <td class="text-muted">{{ order.order_date|date:"M d, Y" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-muted">No recent orders found</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Color palette
+    const primaryColor = '#4f46e5';
+    const successColor = '#10b981';
+    const warningColor = '#f59e0b';
+    const dangerColor = '#ef4444';
+    const chartColors = ['#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899'];
+
+    // 1. Orders Line Chart
+    const ordersCtx = document.getElementById('ordersChart').getContext('2d');
+    new Chart(ordersCtx, {
+        type: 'line',
+        data: {
+            labels: {{ day_labels| safe }},
+        datasets: [{
+            label: 'Orders',
+            data: {{ orders_per_day| safe }},
+        borderColor: primaryColor,
+        backgroundColor: 'rgba(79, 70, 229, 0.1)',
+        fill: true,
+        tension: 0.4,
+        pointBackgroundColor: primaryColor,
+        pointBorderColor: '#fff',
+        pointBorderWidth: 2,
+        pointRadius: 5
+            }]
+        },
+        options: {
+        responsive: true,
+        plugins: {
+            legend: { display: false }
+        },
+        scales: {
+            y: { beginAtZero: true, ticks: { stepSize: 1 } }
+        }
+    }
+    });
+
+    // 2. Category Pie Chart
+    const categoryCtx = document.getElementById('categoryChart').getContext('2d');
+    new Chart(categoryCtx, {
+        type: 'doughnut',
+        data: {
+            labels: {{ category_labels| safe }},
+        datasets: [{
+            data: {{ category_data| safe }},
+        backgroundColor: chartColors,
+        borderWidth: 2,
+        borderColor: '#fff'
+            }]
+        },
+        options: {
+        responsive: true,
+        plugins: {
+            legend: { position: 'bottom', labels: { padding: 15 } }
+        },
+        cutout: '65%'
+    }
+    });
+
+    // 3. Top Products Bar Chart
+    const topProductsCtx = document.getElementById('topProductsChart').getContext('2d');
+    new Chart(topProductsCtx, {
+        type: 'bar',
+        data: {
+            labels: {{ top_product_labels| safe }},
+        datasets: [{
+            label: 'Units Sold',
+            data: {{ top_product_data| safe }},
+        backgroundColor: chartColors,
+        borderRadius: 6
+            }]
+        },
+        options: {
+        indexAxis: 'y',
+        responsive: true,
+        plugins: {
+            legend: { display: false }
+        },
+        scales: {
+            x: { beginAtZero: true, ticks: { stepSize: 1 } }
+        }
+    }
+    });
+</script>
+{% endblock %}

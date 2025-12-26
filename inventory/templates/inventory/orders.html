@@ -1,0 +1,94 @@
+{% extends 'inventory/base.html' %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 fw-bold mb-1">Orders</h1>
+            <p class="text-muted mb-0">Track and manage customer orders</p>
+        </div>
+        <div>
+            <a href="{% url 'order_create' %}" class="btn btn-primary-custom shadow-sm">
+                <i class="fas fa-plus me-2"></i>New Order
+            </a>
+        </div>
+    </div>
+
+    <!-- Orders Table -->
+    <div class="custom-card">
+        <div class="table-responsive">
+            <table class="table-custom">
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr>
+                        <td class="text-muted">#{{ order.id }}</td>
+                        <td class="fw-medium">{{ order.product.name }}</td>
+                        <td>{{ order.quantity }}</td>
+                        <td>{{ order.order_date|date:"M d, Y H:i" }}</td>
+                        <td>
+                            <span class="badge-custom 
+                                {% if order.status == 'Completed' %}badge-success
+                                {% elif order.status == 'Pending' %}badge-warning
+                                {% else %}badge-danger{% endif %}">
+                                {{ order.status }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button"
+                                    data-bs-toggle="dropdown" aria-expanded="false">
+                                    Change Status
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    {% if order.status != 'Pending' %}
+                                    <li>
+                                        <a class="dropdown-item"
+                                            href="{% url 'order_update_status' order.pk 'Pending' %}">
+                                            <i class="fas fa-clock text-warning me-2"></i>Mark as Pending
+                                        </a>
+                                    </li>
+                                    {% endif %}
+                                    {% if order.status != 'Completed' %}
+                                    <li>
+                                        <a class="dropdown-item"
+                                            href="{% url 'order_update_status' order.pk 'Completed' %}">
+                                            <i class="fas fa-check-circle text-success me-2"></i>Mark as Completed
+                                        </a>
+                                    </li>
+                                    {% endif %}
+                                    {% if order.status != 'Cancelled' %}
+                                    <li>
+                                        <hr class="dropdown-divider">
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item text-danger"
+                                            href="{% url 'order_update_status' order.pk 'Cancelled' %}">
+                                            <i class="fas fa-times-circle me-2"></i>Cancel Order
+                                        </a>
+                                    </li>
+                                    {% endif %}
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">No orders found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
